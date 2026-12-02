@@ -1,0 +1,2970 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pâtisserie Spéciale | 世界に一つだけのケーキを作ろう</title>
+  <style>
+    :root {
+      --pastel-bg: #fff5f8;
+      --pastel-pink: #ff85a2;
+      --pastel-pink-dark: #e05275;
+      --pastel-cream: #fffdf9;
+      --pastel-gold: #d4a359;
+      --pastel-brown: #5c3a21;
+      --battle-bg: #1a1025;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #140d1c;
+      font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      color: var(--pastel-brown);
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 960px;
+      height: 600px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+      background: var(--pastel-bg);
+    }
+
+    canvas {
+      display: block;
+      width: 960px;
+      height: 600px;
+    }
+
+    /* UI Overlays */
+    .ui-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 36px;
+      transition: opacity 0.35s ease;
+    }
+
+    .ui-layer.hidden {
+      opacity: 0;
+      pointer-events: none !important;
+      visibility: hidden;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* TITLE SCREEN */
+    #title-ui {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 20px;
+    }
+
+    .title-card {
+      background: rgba(255, 253, 249, 0.92);
+      border: 3px solid var(--pastel-gold);
+      border-radius: 24px;
+      padding: 36px 56px;
+      box-shadow: 0 12px 35px rgba(92, 58, 33, 0.12);
+      backdrop-filter: blur(6px);
+      max-width: 640px;
+    }
+
+    .shop-subtitle {
+      font-size: 14px;
+      letter-spacing: 4px;
+      color: var(--pastel-gold);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .title-logo {
+      font-size: 36px;
+      font-weight: 900;
+      color: var(--pastel-brown);
+      text-shadow: 0 3px 0 #ffe0e9;
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .title-catch {
+      font-size: 14px;
+      color: #8c6246;
+      margin-bottom: 26px;
+    }
+
+    .name-input-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 26px;
+    }
+
+    .name-input-group label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--pastel-brown);
+    }
+
+    #birthday-name {
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      padding: 10px 20px;
+      border-radius: 14px;
+      border: 2px solid var(--pastel-pink);
+      background: #fff;
+      color: var(--pastel-brown);
+      width: 260px;
+      outline: none;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    #birthday-name:focus {
+      transform: scale(1.03);
+      box-shadow: 0 0 0 4px rgba(255, 133, 162, 0.25);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #ff8da7 0%, #ff5e84 100%);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 800;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 44px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #c93b5b, 0 12px 24px rgba(255, 94, 132, 0.35);
+      transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+      letter-spacing: 1px;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #c93b5b, 0 14px 28px rgba(255, 94, 132, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #c93b5b, 0 4px 10px rgba(255, 94, 132, 0.3);
+    }
+
+    /* BUILD SELECT UI */
+    #build-ui {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: center;
+      padding: 26px 36px;
+    }
+
+    .patisserie-panel {
+      background: rgba(255, 253, 249, 0.95);
+      border: 2px solid #f3d6df;
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: 0 10px 30px rgba(92, 58, 33, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      text-align: center;
+      border-bottom: 2px dashed #f3d6df;
+      padding-bottom: 10px;
+    }
+
+    .panel-header h2 {
+      font-size: 20px;
+      color: var(--pastel-brown);
+    }
+
+    .panel-header p {
+      font-size: 12px;
+      color: #9e765c;
+      margin-top: 2px;
+    }
+
+    .part-selector {
+      background: #fff7fa;
+      border: 1.5px solid #f7dce5;
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .part-category {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--pastel-pink-dark);
+      letter-spacing: 1px;
+    }
+
+    .selector-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .arrow-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--pastel-pink);
+      background: #fff;
+      color: var(--pastel-pink-dark);
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s;
+      flex-shrink: 0;
+    }
+
+    .arrow-btn:hover {
+      background: var(--pastel-pink);
+      color: #fff;
+      transform: scale(1.08);
+    }
+
+    .part-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--pastel-brown);
+      text-align: center;
+      flex: 1;
+    }
+
+    .part-desc {
+      font-size: 12px;
+      color: #7d5a42;
+      line-height: 1.35;
+      text-align: center;
+      min-height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .build-right-area {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 12px;
+    }
+
+    #gift-btn {
+      font-size: 21px;
+      padding: 15px 46px;
+      background: linear-gradient(135deg, #ff7597 0%, #e63968 100%);
+    }
+
+    /* RESULT UI */
+    #result-ui {
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 48px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 16px;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--pastel-brown);
+      font-size: 17px;
+      font-weight: 800;
+      border: 2px solid var(--pastel-gold);
+      border-radius: 999px;
+      padding: 12px 30px;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .btn-secondary:hover {
+      background: #fff;
+      transform: translateY(-2px);
+    }
+
+    /* TUTORIAL UI */
+    #tutorial-ui {
+      justify-content: flex-start;
+      align-items: flex-end;
+      padding: 20px 24px;
+    }
+
+    #skip-tutorial-btn {
+      background: rgba(20, 12, 32, 0.88);
+      color: #ffbe0b;
+      font-size: 15px;
+      font-weight: 900;
+      border: 2.5px solid #ffbe0b;
+      border-radius: 999px;
+      padding: 10px 22px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s, background 0.15s, color 0.15s;
+      letter-spacing: 0.5px;
+    }
+
+    #skip-tutorial-btn:hover {
+      background: #ffbe0b;
+      color: #1a0d26;
+      transform: translateY(-2px) scale(1.03);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="game-canvas" width="960" height="600"></canvas>
+
+    <!-- 1. TITLE UI -->
+    <div id="title-ui" class="ui-layer">
+      <div class="title-card interactive">
+        <div class="shop-subtitle">PÂTISSERIE SPÉCIALE</div>
+        <h1 class="title-logo">世界に一つだけの<br/>ケーキを作ろう</h1>
+        <p class="title-catch">〜 大切なあの人へ、心を込めたオーダーメイドケーキを 〜</p>
+
+        <div class="name-input-group">
+          <label for="birthday-name">🎂 本日の主役のお名前</label>
+          <input id="birthday-name" type="text" value="YOU" maxlength="16" placeholder="YOU" />
+        </div>
+
+        <button id="start-btn" class="btn-primary">ケーキを作る (START)</button>
+      </div>
+    </div>
+
+    <!-- 2. BUILD_SELECT UI -->
+    <div id="build-ui" class="ui-layer hidden">
+      <div class="patisserie-panel interactive">
+        <div class="panel-header">
+          <h2>✨ オーダーメイド・ケーキ ✨</h2>
+          <p>お好みの素材を3つお選びください</p>
+        </div>
+
+        <!--Top Selector (Displayed top-to-bottom like a cake or 1-2-3 as spec)-->
+        <div class="part-selector">
+          <div class="part-category">① ベース（土台生地）</div>
+          <div class="selector-row">
+            <button class="arrow-btn" data-part="base" data-dir="-1">◀</button>
+            <div class="part-name" id="base-name">ジェノワーズ</div>
+            <button class="arrow-btn" data-part="base" data-dir="1">▶</button>
+          </div>
+          <div class="part-desc" id="base-desc">ふんわり軽やか、定番の卵スポンジ</div>
+        </div>
+
+        <div class="part-selector">
+          <div class="part-category">② ボディ（コーティングクリーム）</div>
+          <div class="selector-row">
+            <button class="arrow-btn" data-part="body" data-dir="-1">◀</button>
+            <div class="part-name" id="body-name">シャンティ</div>
+            <button class="arrow-btn" data-part="body" data-dir="1">▶</button>
+          </div>
+          <div class="part-desc" id="body-desc">口どけ抜群のフレッシュな純生クリーム</div>
+        </div>
+
+        <div class="part-selector">
+          <div class="part-category">③ トップ（主役のデコレーション）</div>
+          <div class="selector-row">
+            <button class="arrow-btn" data-part="top" data-dir="-1">◀</button>
+            <div class="part-name" id="top-name">国産大粒あまおう</div>
+            <button class="arrow-btn" data-part="top" data-dir="1">▶</button>
+          </div>
+          <div class="part-desc" id="top-desc">甘酸っぱい果汁あふれる最高級いちご</div>
+        </div>
+      </div>
+
+      <div class="build-right-area">
+        <button id="gift-btn" class="btn-primary interactive">🎁 このケーキを贈る！</button>
+      </div>
+    </div>
+
+    <!-- 4. TUTORIAL UI -->
+    <div id="tutorial-ui" class="ui-layer hidden">
+      <button id="skip-tutorial-btn" class="interactive">⏭ SKIP (Enter / Esc)</button>
+    </div>
+
+    <!-- 5. RESULT UI -->
+    <div id="result-ui" class="ui-layer hidden">
+      <div class="result-actions interactive">
+        <button id="rematch-btn" class="btn-primary">⚔️ 同じケーキで再戦 (R)</button>
+        <button id="rebuild-btn" class="btn-secondary">🍰 ケーキを作り直す</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * Birthday Cake Battler - Complete Single-File Implementation
+     * ============================================================================
+     */
+
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // UI Elements
+    const titleUI = document.getElementById('title-ui');
+    const buildUI = document.getElementById('build-ui');
+    const tutorialUI = document.getElementById('tutorial-ui');
+    const resultUI = document.getElementById('result-ui');
+    const nameInput = document.getElementById('birthday-name');
+    const startBtn = document.getElementById('start-btn');
+    const giftBtn = document.getElementById('gift-btn');
+    const skipTutorialBtn = document.getElementById('skip-tutorial-btn');
+    const rematchBtn = document.getElementById('rematch-btn');
+    const rebuildBtn = document.getElementById('rebuild-btn');
+
+    // ============================================================================
+    // Web Audio API Procedural Sound Synthesizer
+    // ============================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      // Cute UI select sound
+      playSelect() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      // UI Confirm chime
+      playConfirm() {
+        this.init();
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+          gain.gain.setValueAtTime(0.18, now + idx * 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.06);
+          osc.stop(now + idx * 0.06 + 0.25);
+        });
+      }
+
+      // Awakening Drumroll / Low Rumble
+      playAwakenRumble() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const duration = 1.3;
+
+        // White noise buffer with lowpass filter for earthquake rumble
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.min(1, i / (this.ctx.sampleRate * 0.3));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(90, now);
+        filter.frequency.exponentialRampToValueAtTime(280, now + duration);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.linearRampToValueAtTime(0.45, now + duration * 0.9);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+      }
+
+      // Muscular Limb Sprout "BOGUO!!" Impact
+      playAwakenImpact() {
+        this.init();
+        const now = this.ctx.currentTime;
+
+        // Heavy sub-bass drop + sawtooth power chord
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.45);
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.5);
+
+        // Burst noise
+        this.playNoiseBurst(0.35, 600, 0.35);
+      }
+
+      // Jump Sound
+      playJump() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(580, now + 0.14);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      // Attack Swing
+      playSwing(pitch = 300) {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.1);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.11);
+      }
+
+      // Attack Hit Impact (scales with knockback power)
+      playHit(heavy = false) {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(heavy ? 130 : 210, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + (heavy ? 0.28 : 0.14));
+
+        gain.gain.setValueAtTime(heavy ? 0.4 : 0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.3 : 0.15));
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + (heavy ? 0.3 : 0.15));
+
+        this.playNoiseBurst(heavy ? 0.22 : 0.1, heavy ? 900 : 1400, heavy ? 0.35 : 0.2);
+      }
+
+      // Special Skill Activation
+      playSpecial() {
+        this.init();
+        const now = this.ctx.currentTime;
+        [440, 554.37, 659.25, 880, 1108.73].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + i * 0.035);
+          gain.gain.setValueAtTime(0.15, now + i * 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.035 + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.035);
+          osc.stop(now + i * 0.035 + 0.22);
+        });
+      }
+
+      // Ringout Fall & Explosion
+      playRingout() {
+        this.init();
+        const now = this.ctx.currentTime;
+        // Falling whistle
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(750, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.55);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.55);
+
+        // K.O. Blast
+        setTimeout(() => {
+          this.playNoiseBurst(0.45, 500, 0.45);
+        }, 220);
+      }
+
+      // Birthday Fanfare & Cracker Pop
+      playVictoryFanfare() {
+        this.init();
+        const now = this.ctx.currentTime;
+        // Cracker pop
+        this.playNoiseBurst(0.18, 2200, 0.35);
+
+        // Happy Birthday melody motif
+        const notes = [
+          { f: 523.25, t: 0.0, d: 0.18 }, // C5
+          { f: 523.25, t: 0.2, d: 0.18 }, // C5
+          { f: 587.33, t: 0.4, d: 0.35 }, // D5
+          { f: 523.25, t: 0.8, d: 0.35 }, // C5
+          { f: 698.46, t: 1.2, d: 0.35 }, // F5
+          { f: 659.25, t: 1.6, d: 0.65 }, // E5
+        ];
+
+        notes.forEach((n) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.f, now + n.t);
+          gain.gain.setValueAtTime(0.24, now + n.t);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + n.t);
+          osc.stop(now + n.t + n.d);
+        });
+      }
+
+      playNoiseBurst(duration, cutoff, volume) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(cutoff, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // ============================================================================
+    // 3. Part Definitions & Camouflaged Combat Parameters
+    // ============================================================================
+    const PARTS = {
+      // ① Base (Foundation / Movement & Weight)
+      base: [
+        {
+          id: 'genoise',
+          name: 'ジェノワーズ',
+          desc: 'ふんわり軽やか、定番の卵スポンジ',
+          trait: '標準バランス型',
+          speed: 5.0,
+          weight: 1.0,
+          friction: 0.85,
+          colorMain: '#f7d070',
+          colorSub: '#e3b24b',
+          spongeCrumb: '#ffe38f',
+        },
+        {
+          id: 'sucre',
+          name: 'パート・シュクレ',
+          desc: 'バター香る、ザクッと固めの焼きタルト',
+          trait: '重量アーマー型',
+          speed: 3.5,
+          weight: 1.6,
+          friction: 0.90,
+          colorMain: '#c98a4b',
+          colorSub: '#9c632b',
+          spongeCrumb: '#d99f62',
+        },
+        {
+          id: 'glacage',
+          name: 'グラサージュ・グラッセ',
+          desc: 'ひんやり冷たい、なめらかアイスケーキ',
+          trait: 'スピード＆スライドアイス',
+          speed: 7.0,
+          weight: 0.7,
+          friction: 0.98,
+          colorMain: '#99e6ff',
+          colorSub: '#5bc8f5',
+          spongeCrumb: '#ccf2ff',
+        },
+      ],
+
+      // ② Body (Cream / Limbs & Normal Attack)
+      body: [
+        {
+          id: 'chantilly',
+          name: 'シャンティ',
+          desc: '口どけ抜群のフレッシュな純生クリーム',
+          trait: '白いホイップアーム（手数型）',
+          reach: 40,
+          startup: 4,
+          active: 14,
+          recovery: 8,
+          basePower: 1.8,
+          damage: 6,
+          multiHit: true,
+          colorCream: '#fffdf9',
+          colorLimb: '#fff5eb',
+          colorGlove: '#ff85a2',
+        },
+        {
+          id: 'ganache',
+          name: 'ガナッシュ',
+          desc: 'カカオの風味広がる、固め濃密チョコ',
+          trait: '濃いチョコナックル（重撃型）',
+          reach: 30,
+          startup: 13,
+          active: 9,
+          recovery: 16,
+          basePower: 3.4,
+          damage: 16,
+          multiHit: false,
+          colorCream: '#4a2816',
+          colorLimb: '#5c331d',
+          colorGlove: '#d4a359',
+        },
+        {
+          id: 'pistachio',
+          name: 'ピスタチオペースト',
+          desc: '香ばしくリッチな、粘りのあるグリーン',
+          trait: '緑のピスタチオウィップ（リーチ型）',
+          reach: 65,
+          startup: 8,
+          active: 11,
+          recovery: 12,
+          basePower: 2.5,
+          damage: 11,
+          multiHit: false,
+          colorCream: '#93c572',
+          colorLimb: '#7ab356',
+          colorGlove: '#f0e68c',
+        },
+      ],
+
+      // ③ Top (Topping / Special Skill)
+      top: [
+        {
+          id: 'amaou',
+          name: '国産大粒あまおう',
+          desc: '甘酸っぱい果汁あふれる最高級いちご',
+          spName: 'イチゴ・ギガメテオ',
+          spDesc: '前方へ山なりに巨大イチゴ弾を投擲。着弾時に大爆発ノックバック',
+        },
+        {
+          id: 'candle',
+          name: 'ナンバーキャンドル',
+          desc: 'お祝いの灯火がゆらめくカラフルキャンドル',
+          spName: 'バースデー・バーナー',
+          spDesc: 'ローソクから前方に一定時間火柱を吹き出し、連続ヒットで押し出す',
+        },
+        {
+          id: 'plate',
+          name: 'メッセージチョコプレート',
+          desc: '職人手書きの「おめでとう」ホワイトチョコ',
+          spName: '祝辞カッター',
+          spDesc: '「おめでとう」プレートを高速で水平回転投擲。敵を大きく弾く',
+        },
+      ],
+    };
+
+    // ============================================================================
+    // State Machine & Game Globals
+    // ============================================================================
+    const STATE = {
+      TITLE: 'TITLE',
+      BUILD_SELECT: 'BUILD_SELECT',
+      BUILD_AWAKEN: 'BUILD_AWAKEN',
+      TUTORIAL: 'TUTORIAL',
+      BATTLE: 'BATTLE',
+      RESULT: 'RESULT',
+    };
+
+    let currentState = STATE.TITLE;
+    let birthdayPersonName = 'YOU';
+    let selectedIndices = { base: 0, body: 0, top: 0 };
+
+    // Awakening Sequence State
+    let awakenTimer = 0;
+    const AWAKEN_DURATION = 190; // ~3.1 seconds at 60fps
+
+    // Tutorial State (4 steps x 10 seconds = 40 seconds total)
+    let tutorialStartTime = 0;
+    let lastTutorialStep = -1;
+    const TUTORIAL_STEP_SEC = 10;
+    const TUTORIAL_STEPS = [
+      {
+        badge: 'STEP 1 / 4',
+        title: '① 左右移動：← / → キーで動いてみよう！',
+        sub: 'お皿の端から落ちないようにステップを踏んでみよう',
+        color: '#4cc9f0',
+      },
+      {
+        badge: 'STEP 2 / 4',
+        title: '② ジャンプ：↑ または Space / S キーでジャンプ！',
+        sub: '空中でさらにもう1回ジャンプ（2段ジャンプ）できるぞ！',
+        color: '#06d6a0',
+      },
+      {
+        badge: 'STEP 3 / 4',
+        title: '③ 通常攻撃：A キーで的を殴って吹っ飛ばそう！',
+        sub: 'ダメージ％が溜まるほど、相手が大きく吹っ飛ぶ！',
+        color: '#ff85a2',
+      },
+      {
+        badge: 'STEP 4 / 4',
+        title: '④ 必殺技：D キーで固有の必殺技を発動！',
+        sub: 'チュートリアル中はSPゲージ常時MAX！撃ちまくろう！',
+        color: '#ffbe0b',
+      },
+    ];
+
+    // Stage Plate Geometry
+    const STAGE = {
+      x: W / 2 - 270, // Width 540px centered
+      y: 430,
+      width: 540,
+      height: 42,
+    };
+
+    // Battle Entities
+    let player = null;
+    let enemy = null;
+    let projectiles = [];
+    let particles = [];
+    let confetti = [];
+    let floatingTexts = [];
+    let screenShake = 0;
+    let hitStop = 0;
+    let winner = null; // 'player' | 'enemy'
+    let battleIntroTimer = 0;
+    let specialCutIn = null; // { text, color, timer, side }
+
+    // Input Tracking
+    const keys = {};
+    const justPressed = {};
+
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === nameInput) {
+        if (e.key === 'Enter') {
+          startBtn.click();
+        }
+        return;
+      }
+      const code = e.code;
+      if (!keys[code]) {
+        justPressed[code] = true;
+      }
+      keys[code] = true;
+
+      // Prevent scrolling with Space / Arrows
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code)) {
+        e.preventDefault();
+      }
+
+      // Skip tutorial shortcut (Enter / Esc)
+      if (currentState === STATE.TUTORIAL && (code === 'Enter' || code === 'Escape')) {
+        e.preventDefault();
+        sfx.playConfirm();
+        startBattle();
+        return;
+      }
+
+      // Revenge shortcut on Result screen
+      if (currentState === STATE.RESULT && code === 'KeyR') {
+        sfx.playConfirm();
+        startBattle();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // ============================================================================
+    // UI Wiring
+    // ============================================================================
+    function setUIState(newState) {
+      currentState = newState;
+      titleUI.classList.toggle('hidden', newState !== STATE.TITLE);
+      buildUI.classList.toggle('hidden', newState !== STATE.BUILD_SELECT);
+      tutorialUI.classList.toggle('hidden', newState !== STATE.TUTORIAL);
+      resultUI.classList.toggle('hidden', newState !== STATE.RESULT);
+    }
+
+    function updateBuildUI() {
+      const b = PARTS.base[selectedIndices.base];
+      const bd = PARTS.body[selectedIndices.body];
+      const t = PARTS.top[selectedIndices.top];
+
+      document.getElementById('base-name').textContent = b.name;
+      document.getElementById('base-desc').textContent = b.desc;
+      document.getElementById('body-name').textContent = bd.name;
+      document.getElementById('body-desc').textContent = bd.desc;
+      document.getElementById('top-name').textContent = t.name;
+      document.getElementById('top-desc').textContent = t.desc;
+    }
+
+    document.querySelectorAll('.arrow-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const part = btn.dataset.part;
+        const dir = parseInt(btn.dataset.dir, 10);
+        const len = PARTS[part].length;
+        selectedIndices[part] = (selectedIndices[part] + dir + len) % len;
+        sfx.playSelect();
+        updateBuildUI();
+      });
+    });
+
+    startBtn.addEventListener('click', () => {
+      const val = nameInput.value.trim();
+      birthdayPersonName = val.length > 0 ? val : 'YOU';
+      sfx.playConfirm();
+      updateBuildUI();
+      setUIState(STATE.BUILD_SELECT);
+    });
+
+    giftBtn.addEventListener('click', () => {
+      sfx.playConfirm();
+      startAwakening();
+    });
+
+    skipTutorialBtn.addEventListener('click', () => {
+      sfx.playConfirm();
+      startBattle();
+    });
+
+    rematchBtn.addEventListener('click', () => {
+      sfx.playConfirm();
+      startBattle();
+    });
+
+    rebuildBtn.addEventListener('click', () => {
+      sfx.playSelect();
+      setUIState(STATE.BUILD_SELECT);
+    });
+
+    // ============================================================================
+    // Cake Fighter Class
+    // ============================================================================
+    class CakeFighter {
+      constructor({ x, y, facing, indices, isCPU, isDummy = false, label }) {
+        this.x = x;
+        this.y = y;
+        this.vx = 0;
+        this.vy = 0;
+        this.width = 86;
+        this.height = 82;
+        this.facing = facing; // 1: right, -1: left
+
+        this.base = PARTS.base[indices.base];
+        this.body = PARTS.body[indices.body];
+        this.top = PARTS.top[indices.top];
+        this.isCPU = isCPU;
+        this.isDummy = isDummy;
+        this.label = label;
+
+        this.damagePercent = 0;
+        this.spGauge = 35; // Starts partially filled for fast-paced fun
+        this.onGround = false;
+        this.jumpsLeft = 2; // Double jump Smash-style
+
+        // Attack State
+        this.attackState = null; // null | 'normal' | 'special'
+        this.attackTimer = 0;
+        this.hasHitThisSwing = new Set();
+
+        // Burner flame active timer
+        this.burnerTimer = 0;
+
+        // Visual Animation State
+        this.animTick = Math.random() * 100;
+        this.hurtTimer = 0;
+        this.hitstun = 0;
+
+        // CPU AI State
+        this.aiJumpCooldown = 0;
+        this.aiActionCooldown = 0;
+      }
+
+      get centerX() {
+        return this.x;
+      }
+
+      get centerY() {
+        return this.y - this.height / 2;
+      }
+
+      update(opponent) {
+        this.animTick += 0.18;
+        if (this.hurtTimer > 0) this.hurtTimer--;
+        if (this.hitstun > 0) this.hitstun--;
+
+        // Passive SP charge (CPU charges slower than Player)
+        this.spGauge = Math.min(100, this.spGauge + (this.isCPU ? 0.06 : 0.16));
+
+        // Handle CPU or Player Control
+        if (battleIntroTimer <= 0 && this.hitstun <= 0) {
+          if (this.isDummy) {
+            // Practice target dummy does not move or attack; always faces player
+            if (opponent) {
+              this.facing = opponent.x >= this.x ? 1 : -1;
+            }
+          } else if (this.isCPU) {
+            this.updateAI(opponent);
+          } else {
+            this.updatePlayerInput();
+          }
+        }
+
+        // Update Active Attack
+        if (this.attackState === 'normal') {
+          this.updateNormalAttack(opponent);
+        } else if (this.attackState === 'special') {
+          this.updateSpecialAttack(opponent);
+        }
+
+        // Burner Special Ongoing Hitbox
+        if (this.burnerTimer > 0) {
+          this.burnerTimer--;
+          this.updateBurnerFlame(opponent);
+        }
+
+        // Physics & Gravity
+        const prevY = this.y;
+        this.vy += 0.58; // Gravity
+        if (this.vy > 15) this.vy = 15;
+
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Apply Base Friction
+        if (this.onGround) {
+          this.vx *= this.base.friction;
+        } else {
+          // Less air drag during high-speed knockback so 100%+ launches fly all the way off screen
+          this.vx *= this.hitstun > 0 && Math.abs(this.vx) > 9 ? 0.965 : 0.925;
+        }
+        if (Math.abs(this.vx) < 0.05) this.vx = 0;
+
+        // Stage Plate Collision (One-way platform from above)
+        const halfW = this.width * 0.42;
+        const onPlateX =
+          this.x + halfW > STAGE.x + 12 &&
+          this.x - halfW < STAGE.x + STAGE.width - 12;
+
+        if (this.vy >= 0 && onPlateX && prevY <= STAGE.y + 8 && this.y >= STAGE.y) {
+          this.y = STAGE.y;
+          this.vy = 0;
+          this.onGround = true;
+          this.jumpsLeft = 2;
+        } else {
+          this.onGround = false;
+        }
+
+        // Character-to-Character soft push so they don't overlap completely
+        if (opponent) {
+          const dx = this.x - opponent.x;
+          const dy = Math.abs(this.y - opponent.y);
+          const minDist = 62;
+          if (Math.abs(dx) < minDist && dy < 65) {
+            const push = (minDist - Math.abs(dx)) * 0.08;
+            const dir = dx >= 0 ? 1 : -1;
+            this.x += dir * push;
+            opponent.x -= dir * push;
+          }
+        }
+      }
+
+      updatePlayerInput() {
+        const moveLeft = keys['ArrowLeft'];
+        const moveRight = keys['ArrowRight'];
+        const jumpPressed =
+          justPressed['ArrowUp'] || justPressed['Space'] || justPressed['KeyS'] || justPressed['KeyW'];
+        const attackPressed = justPressed['KeyA'];
+        const specialPressed = justPressed['KeyD'];
+
+        // Horizontal Movement (slightly reduced during attack)
+        const controlMul = this.attackState ? 0.45 : 1.0;
+        const accel = this.onGround ? 1.15 : 0.65;
+
+        if (moveLeft) {
+          this.vx = Math.max(this.vx - accel * controlMul, -this.base.speed);
+          if (!this.attackState && this.burnerTimer <= 0) this.facing = -1;
+        }
+        if (moveRight) {
+          this.vx = Math.min(this.vx + accel * controlMul, this.base.speed);
+          if (!this.attackState && this.burnerTimer <= 0) this.facing = 1;
+        }
+
+        // Jump
+        if (jumpPressed && this.jumpsLeft > 0) {
+          this.vy = -12.6;
+          this.onGround = false;
+          this.jumpsLeft--;
+          sfx.playJump();
+          spawnCrumbParticles(this.x, this.y, this.base.spongeCrumb, 6);
+        }
+
+        // Normal Attack
+        if (attackPressed && !this.attackState) {
+          this.startNormalAttack();
+        }
+
+        // Special Attack
+        if (specialPressed && !this.attackState && this.spGauge >= 100) {
+          this.startSpecialAttack();
+        }
+      }
+
+      updateAI(target) {
+        if (this.aiJumpCooldown > 0) this.aiJumpCooldown--;
+        if (this.aiActionCooldown > 0) this.aiActionCooldown--;
+
+        const stageCenter = STAGE.x + STAGE.width / 2;
+        const leftEdge = STAGE.x + 50;
+        const rightEdge = STAGE.x + STAGE.width - 50;
+        const inDangerLeft = this.x < leftEdge;
+        const inDangerRight = this.x > rightEdge;
+        const offStage = this.x < STAGE.x + 15 || this.x > STAGE.x + STAGE.width - 15;
+
+        // 1. Edge Recovery Priority (Balanced between initial and nerfed AI)
+        if (inDangerLeft || inDangerRight || offStage || this.y > STAGE.y + 10) {
+          const dirToCenter = stageCenter > this.x ? 1 : -1;
+          this.facing = dirToCenter;
+          const recoveryForce = this.damagePercent >= 75 ? 0.42 : 0.65;
+          this.vx += dirToCenter * recoveryForce;
+          this.vx = Math.max(-this.base.speed * 0.82, Math.min(this.base.speed * 0.82, this.vx));
+
+          if (
+            (offStage || this.y > STAGE.y + 6) &&
+            this.jumpsLeft > 0 &&
+            this.aiJumpCooldown <= 0 &&
+            Math.random() < 0.35
+          ) {
+            this.vy = -12.2;
+            this.jumpsLeft--;
+            this.aiJumpCooldown = 38;
+            sfx.playJump();
+          }
+          return;
+        }
+
+        // Brief pause after an attack so Player has a fair window to counter
+        if (this.aiActionCooldown > 28) {
+          return;
+        }
+
+        // 2. Move toward Player at medium speed
+        const dx = target.x - this.x;
+        const absDx = Math.abs(dx);
+        const dirToTarget = dx >= 0 ? 1 : -1;
+
+        if (!this.attackState && this.burnerTimer <= 0) {
+          this.facing = dirToTarget;
+        }
+
+        const desiredRange = this.body.reach + 38;
+        if (absDx > desiredRange) {
+          this.vx += dirToTarget * 0.54;
+          this.vx = Math.max(-this.base.speed * 0.76, Math.min(this.base.speed * 0.76, this.vx));
+        }
+
+        // Random jump if target is high above
+        if (target.y < this.y - 75 && this.jumpsLeft > 0 && this.aiJumpCooldown <= 0 && Math.random() < 0.03) {
+          this.vy = -12.1;
+          this.jumpsLeft--;
+          this.aiJumpCooldown = 55;
+          sfx.playJump();
+        }
+
+        // 3. Use Special Skill when SP Gauge is 100%
+        if (!this.attackState && this.aiActionCooldown <= 0 && this.spGauge >= 100 && absDx < 330 && Math.random() < 0.024) {
+          this.startSpecialAttack();
+          this.aiActionCooldown = 48;
+          return;
+        }
+
+        // 4. Normal Attack when within reach
+        if (
+          !this.attackState &&
+          this.aiActionCooldown <= 0 &&
+          absDx <= desiredRange + 12 &&
+          Math.abs(target.y - this.y) < 60 &&
+          Math.random() < 0.45
+        ) {
+          this.startNormalAttack();
+          this.aiActionCooldown = 40;
+        }
+      }
+
+      startNormalAttack() {
+        this.attackState = 'normal';
+        this.attackTimer = 0;
+        this.hasHitThisSwing.clear();
+        sfx.playSwing(this.body.id === 'ganache' ? 190 : 340);
+      }
+
+      updateNormalAttack(opponent) {
+        this.attackTimer++;
+        const { startup, active, recovery, reach, basePower, damage, multiHit } = this.body;
+
+        // Active Hitbox Frames
+        if (this.attackTimer >= startup && this.attackTimer < startup + active) {
+          // For Chantilly multi-hit rapid punches, allow hitting every 4 frames
+          const hitKey = multiHit ? Math.floor((this.attackTimer - startup) / 4) : 0;
+
+          if (!this.hasHitThisSwing.has(hitKey)) {
+            const hitboxX = this.x + this.facing * (this.width * 0.4 + reach * 0.55);
+            const hitboxY = this.y - this.height * 0.48;
+            const hitboxW = reach + 28;
+            const hitboxH = 54;
+
+            if (checkRectOverlap(hitboxX, hitboxY, hitboxW, hitboxH, opponent.x, opponent.centerY, opponent.width, opponent.height)) {
+              this.hasHitThisSwing.add(hitKey);
+              if (multiHit) sfx.playSwing(450);
+              const kbPower = multiHit && hitKey < 2 ? basePower * 0.45 : basePower;
+              const dmg = multiHit ? 3 : damage;
+              applyAttackHit(this, opponent, dmg, kbPower, this.facing, this.body.id === 'ganache');
+            }
+          }
+        }
+
+        if (this.attackTimer >= startup + active + recovery) {
+          this.attackState = null;
+          this.attackTimer = 0;
+        }
+      }
+
+      startSpecialAttack() {
+        this.spGauge = 0;
+        this.attackState = 'special';
+        this.attackTimer = 0;
+        sfx.playSpecial();
+
+        // Trigger Special Cut-in banner
+        specialCutIn = {
+          text: `${this.label}: ${this.top.spName}!!`,
+          color: this.isCPU ? '#ff6b6b' : '#ff85a2',
+          timer: 55,
+        };
+      }
+
+      updateSpecialAttack(opponent) {
+        this.attackTimer++;
+
+        if (this.attackTimer === 10) {
+          if (this.top.id === 'amaou') {
+            // 1. Ichigo Giga Meteor (Arcing giant strawberry bomb)
+            projectiles.push({
+              type: 'amaou',
+              owner: this,
+              x: this.x + this.facing * 44,
+              y: this.y - 72,
+              vx: this.facing * 7.8,
+              vy: -9.5,
+              radius: 26,
+              rot: 0,
+              life: 140,
+            });
+          } else if (this.top.id === 'candle') {
+            // 2. Birthday Burner (Continuous flamethrower pillar)
+            this.burnerTimer = 75;
+          } else if (this.top.id === 'plate') {
+            // 3. Shukuji Cutter (High-speed horizontal spinning choco plate)
+            projectiles.push({
+              type: 'plate',
+              owner: this,
+              x: this.x + this.facing * 48,
+              y: this.y - 46,
+              vx: this.facing * 12.5,
+              vy: 0,
+              radius: 28,
+              rot: 0,
+              life: 90,
+            });
+          }
+        }
+
+        if (this.attackTimer >= 28) {
+          this.attackState = null;
+          this.attackTimer = 0;
+        }
+      }
+
+      updateBurnerFlame(opponent) {
+        // Spawn flame particles forward
+        const flameX = this.x + this.facing * 42;
+        const flameY = this.y - this.height - 12;
+        for (let i = 0; i < 2; i++) {
+          particles.push({
+            x: flameX + this.facing * Math.random() * 115,
+            y: flameY + 25 + (Math.random() - 0.5) * 34,
+            vx: this.facing * (4 + Math.random() * 5),
+            vy: (Math.random() - 0.5) * 2.5,
+            size: 9 + Math.random() * 12,
+            color: Math.random() < 0.5 ? '#ff5722' : '#ffeb3b',
+            life: 14,
+            maxLife: 14,
+          });
+        }
+
+        if (this.burnerTimer % 6 === 0) {
+          sfx.playNoiseBurst(0.07, 1200, 0.14);
+          const hbX = this.x + this.facing * 85;
+          const hbY = this.y - this.height * 0.55;
+          if (checkRectOverlap(hbX, hbY, 135, 70, opponent.x, opponent.centerY, opponent.width, opponent.height)) {
+            const finalTick = this.burnerTimer <= 12;
+            applyAttackHit(this, opponent, 4, finalTick ? 4.2 : 1.4, this.facing, finalTick);
+          }
+        }
+      }
+    }
+
+    // ============================================================================
+    // Combat & Knockback Physics Calculation (Spec Section 4)
+    // ============================================================================
+    function checkRectOverlap(x1, y1, w1, h1, x2, y2, w2, h2) {
+      return (
+        Math.abs(x1 - x2) * 2 < w1 + w2 &&
+        Math.abs(y1 - y2) * 2 < h1 + h2
+      );
+    }
+
+    function applyAttackHit(attacker, defender, addedDamage, basePower, dir, isHeavy = false) {
+      // Balanced Handicap: Player deals 1.1x damage, CPU deals 0.85x
+      const isPlayerAttacking = !attacker.isCPU;
+      const damageMul = isPlayerAttacking ? 1.1 : 0.85;
+      const powerMul = isPlayerAttacking ? 1.05 : 0.88;
+
+      const finalDamage = Math.max(1, Math.round(addedDamage * damageMul));
+      const finalBasePower = basePower * powerMul;
+
+      // 1. Accumulate Damage % (Cake Collapse Rate)
+      defender.damagePercent = Math.min(999, Math.round(defender.damagePercent + finalDamage));
+
+      // 2. Knockback Formula with Exponential Surge past 60%:
+      // Under 60%: mild linear growth so fighters brawl on the plate
+      // Over 60%: exponential surge (Math.pow) that blasts fighters off-stage!
+      const dmg = defender.damagePercent;
+      const linearFactor = 1 + dmg / 50;
+      const expSurge = dmg > 60 ? Math.pow(1.028, dmg - 60) + (dmg - 60) * 0.045 : 1;
+      const knockbackSpeed =
+        (finalBasePower * linearFactor * expSurge) / defender.base.weight;
+
+      // Apply velocity & launch arc (Low % = small flinch on plate; High 60%+ = dramatic skyward launch)
+      defender.vx = dir * knockbackSpeed;
+      defender.vy = -Math.min(16.5, 1.5 + knockbackSpeed * (dmg >= 60 ? 0.58 : 0.42));
+      defender.onGround = false;
+      defender.hurtTimer = 16;
+      const stunBonus = dmg >= 60 ? Math.floor((dmg - 50) * 0.35) : 0;
+      defender.hitstun = Math.min(52, Math.floor(4 + knockbackSpeed * 1.15) + stunBonus);
+
+      // Charge SP gauges
+      attacker.spGauge = Math.min(100, attacker.spGauge + finalDamage * (isPlayerAttacking ? 1.5 : 0.9));
+      defender.spGauge = Math.min(100, defender.spGauge + finalDamage * 0.8);
+
+      // Hit FX & Audio
+      const heavyHit = isHeavy || knockbackSpeed >= 9.5;
+      sfx.playHit(heavyHit);
+      screenShake = Math.min(18, Math.floor(knockbackSpeed * 1.1));
+      if (heavyHit) hitStop = 4;
+
+      const hitX = (attacker.x + defender.x) / 2;
+      const hitY = defender.centerY;
+      spawnHitSparks(hitX, hitY, defender.body.colorCream, defender.base.spongeCrumb, heavyHit ? 18 : 10);
+
+      floatingTexts.push({
+        text: `+${finalDamage}%`,
+        x: defender.x + (Math.random() - 0.5) * 30,
+        y: defender.y - defender.height - 20,
+        vy: -2.2,
+        color: heavyHit ? '#ff3b5c' : '#fff',
+        life: 34,
+      });
+    }
+
+    // ============================================================================
+    // Projectiles & Particles
+    // ============================================================================
+    function updateProjectiles() {
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.life--;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += 0.25;
+
+        const target = p.owner === player ? enemy : player;
+
+        if (p.type === 'amaou') {
+          p.vy += 0.42; // Gravity for giant strawberry meteor
+          // Trail
+          particles.push({
+            x: p.x,
+            y: p.y,
+            vx: (Math.random() - 0.5) * 2,
+            vy: (Math.random() - 0.5) * 2,
+            size: 7,
+            color: '#ff2e55',
+            life: 12,
+            maxLife: 12,
+          });
+
+          const hitTarget = checkRectOverlap(p.x, p.y, p.radius * 2, p.radius * 2, target.x, target.centerY, target.width, target.height);
+          const hitStage =
+            p.vy > 0 &&
+            p.y + p.radius >= STAGE.y &&
+            p.y - p.radius <= STAGE.y + STAGE.height &&
+            p.x >= STAGE.x &&
+            p.x <= STAGE.x + STAGE.width;
+
+          if (hitTarget || hitStage) {
+            // Huge Strawberry Explosion!
+            sfx.playHit(true);
+            screenShake = 18;
+            spawnHitSparks(p.x, p.y, '#ff2e55', '#fff5eb', 28);
+            const dist = Math.hypot(target.x - p.x, target.centerY - p.y);
+            if (dist < 135) {
+              const pushDir = target.x >= p.x ? 1 : -1;
+              applyAttackHit(p.owner, target, 22, 4.6, pushDir, true);
+            }
+            projectiles.splice(i, 1);
+            continue;
+          }
+        } else if (p.type === 'plate') {
+          // High-speed Spinning Choco Plate Cutter
+          particles.push({
+            x: p.x,
+            y: p.y + (Math.random() - 0.5) * 16,
+            vx: -p.vx * 0.2,
+            vy: 0,
+            size: 5,
+            color: '#f5e1a4',
+            life: 10,
+            maxLife: 10,
+          });
+
+          if (checkRectOverlap(p.x, p.y, 58, 28, target.x, target.centerY, target.width, target.height)) {
+            const dir = p.vx >= 0 ? 1 : -1;
+            applyAttackHit(p.owner, target, 18, 4.2, dir, true);
+            projectiles.splice(i, 1);
+            continue;
+          }
+        }
+
+        if (p.life <= 0 || p.x < -100 || p.x > W + 100 || p.y > H + 100) {
+          projectiles.splice(i, 1);
+        }
+      }
+    }
+
+    function spawnCrumbParticles(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: x + (Math.random() - 0.5) * 36,
+          y: y - Math.random() * 10,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 4 - 1,
+          size: 4 + Math.random() * 5,
+          color,
+          life: 24 + Math.random() * 12,
+          maxLife: 36,
+        });
+      }
+    }
+
+    function spawnHitSparks(x, y, creamColor, crumbColor, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 8;
+        const colors = [creamColor, crumbColor, '#ffeb3b', '#ff5e84'];
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd - 2,
+          size: 5 + Math.random() * 7,
+          color: colors[i % colors.length],
+          life: 22 + Math.random() * 14,
+          maxLife: 36,
+        });
+      }
+    }
+
+    function spawnVictoryConfetti() {
+      confetti = [];
+      const palette = ['#ff5e84', '#ffbe0b', '#3a86ff', '#8338ec', '#06d6a0', '#fff'];
+      for (let i = 0; i < 130; i++) {
+        confetti.push({
+          x: W / 2 + (Math.random() - 0.5) * 200,
+          y: H * 0.45,
+          vx: (Math.random() - 0.5) * 16,
+          vy: -Math.random() * 15 - 4,
+          w: 8 + Math.random() * 8,
+          h: 5 + Math.random() * 6,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+        });
+      }
+    }
+
+    // ============================================================================
+    // Transitions: Awakening & Battle Setup
+    // ============================================================================
+    function startAwakening() {
+      setUIState(STATE.BUILD_AWAKEN);
+      awakenTimer = 0;
+      particles = [];
+      sfx.playAwakenRumble();
+    }
+
+    function startTutorial() {
+      setUIState(STATE.TUTORIAL);
+      tutorialStartTime = performance.now();
+      lastTutorialStep = 0;
+      projectiles = [];
+      particles = [];
+      floatingTexts = [];
+      confetti = [];
+      specialCutIn = null;
+      battleIntroTimer = 0;
+
+      // Spawn Awakened Player on Left of Plate
+      player = new CakeFighter({
+        x: STAGE.x + 135,
+        y: STAGE.y - 80,
+        facing: 1,
+        indices: { ...selectedIndices },
+        isCPU: false,
+        isDummy: false,
+        label: `${birthdayPersonName} CAKE`,
+      });
+      player.spGauge = 100;
+
+      // Spawn Stationary Sandbag Target Cake on Center-Right of Plate
+      enemy = new CakeFighter({
+        x: STAGE.x + STAGE.width * 0.65,
+        y: STAGE.y - 80,
+        facing: -1,
+        indices: { base: 0, body: 0, top: 0 },
+        isCPU: true,
+        isDummy: true,
+        label: 'SANDBAG CAKE (的)',
+      });
+    }
+
+    function startBattle() {
+      setUIState(STATE.BATTLE);
+      projectiles = [];
+      particles = [];
+      floatingTexts = [];
+      confetti = [];
+      specialCutIn = null;
+      battleIntroTimer = 50;
+
+      // Spawn Player on Left of Plate
+      player = new CakeFighter({
+        x: STAGE.x + 135,
+        y: STAGE.y - 160,
+        facing: 1,
+        indices: { ...selectedIndices },
+        isCPU: false,
+        label: `${birthdayPersonName} CAKE`,
+      });
+
+      // Spawn Random Enemy Cake on Right of Plate
+      const randomIndices = {
+        base: Math.floor(Math.random() * PARTS.base.length),
+        body: Math.floor(Math.random() * PARTS.body.length),
+        top: Math.floor(Math.random() * PARTS.top.length),
+      };
+      enemy = new CakeFighter({
+        x: STAGE.x + STAGE.width - 135,
+        y: STAGE.y - 160,
+        facing: -1,
+        indices: randomIndices,
+        isCPU: true,
+        label: 'RIVAL CAKE',
+      });
+    }
+
+    function triggerRingout(loser) {
+      sfx.playRingout();
+      screenShake = 25;
+
+      // Big blast beam from offscreen edge
+      const blastX = Math.max(40, Math.min(W - 40, loser.x));
+      const blastY = Math.max(40, Math.min(H - 40, loser.y));
+      spawnHitSparks(blastX, blastY, '#ff4d6d', '#ffe066', 45);
+
+      winner = loser === enemy ? 'player' : 'enemy';
+      setUIState(STATE.RESULT);
+
+      if (winner === 'player') {
+        sfx.playVictoryFanfare();
+        spawnVictoryConfetti();
+      }
+    }
+
+    // ============================================================================
+    // Procedural Canvas 2D Cake & Character Renderer (Spec Section 5)
+    // ============================================================================
+    function drawCakeCharacter(ctx, opts) {
+      const {
+        x,
+        y,
+        width = 86,
+        height = 82,
+        facing = 1,
+        basePart,
+        bodyPart,
+        topPart,
+        awakened = false,
+        limbScale = 1,
+        animTick = 0,
+        attackState = null,
+        attackTimer = 0,
+        hurtTimer = 0,
+        damagePercent = 0,
+        scale = 1,
+      } = opts;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      // Slight hit flash
+      if (hurtTimer > 0 && hurtTimer % 2 === 0) {
+        ctx.filter = 'brightness(1.75)';
+      }
+
+      const halfW = width / 2;
+      const baseH = height * 0.56;
+      const bodyH = height * 0.44;
+
+      // Calculate attack arm extension
+      let armReachOffset = 0;
+      let punchWave = 0;
+      if (attackState === 'normal') {
+        const { startup, active, recovery, reach, multiHit } = bodyPart;
+        if (attackTimer < startup) {
+          armReachOffset = -10 * (attackTimer / startup);
+        } else if (attackTimer < startup + active) {
+          armReachOffset = reach;
+          if (multiHit) {
+            punchWave = Math.sin(attackTimer * 1.9) * 12;
+          }
+        } else {
+          const recProg = (attackTimer - startup - active) / recovery;
+          armReachOffset = reach * (1 - recProg);
+        }
+      }
+
+      // ------------------------------------------------------------------------
+      // 1. Back Arm & Legs (Only when Awakened!)
+      // ------------------------------------------------------------------------
+      if (awakened && limbScale > 0.01) {
+        ctx.save();
+        ctx.scale(1, limbScale);
+
+        const walkCycle = Math.sin(animTick * 2.2) * 7;
+
+        // Muscular Legs
+        ctx.fillStyle = bodyPart.colorLimb;
+        ctx.strokeStyle = '#3b1e0e';
+        ctx.lineWidth = 3;
+
+        // Left & Right Leg capsules + boots
+        [-1, 1].forEach((side) => {
+          const legX = side * 22;
+          const legY = -12 + side * walkCycle * 0.4;
+          drawRoundedCapsule(ctx, legX - 9, legY - 12, 18, 26, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          // Foot / Boot
+          ctx.fillStyle = bodyPart.colorGlove;
+          ctx.beginPath();
+          ctx.ellipse(legX + side * 4, legY + 12, 14, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = bodyPart.colorLimb;
+        });
+
+        // Back Arm (Fighting stance guard)
+        const backArmX = -facing * (halfW + 10);
+        const backArmY = -height * 0.52 + Math.sin(animTick) * 4;
+        ctx.fillStyle = bodyPart.colorLimb;
+        ctx.beginPath();
+        ctx.arc(backArmX, backArmY, 13 * limbScale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Back Fist
+        ctx.fillStyle = bodyPart.colorGlove;
+        ctx.beginPath();
+        ctx.arc(backArmX - facing * 10, backArmY - 8, 14 * limbScale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // ------------------------------------------------------------------------
+      // 2. Cake Shadow on Ground
+      // ------------------------------------------------------------------------
+      ctx.fillStyle = 'rgba(40, 15, 25, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, 3, halfW * 1.05, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ------------------------------------------------------------------------
+      // 3. Base Layer (① Genoise / Sucre / Glacage)
+      // ------------------------------------------------------------------------
+      const cakeBottomY = -8;
+      const baseTopY = cakeBottomY - baseH;
+
+      // Base Cylinder Body
+      ctx.fillStyle = basePart.colorMain;
+      ctx.strokeStyle = '#4a2a18';
+      ctx.lineWidth = 3;
+      drawRoundedCapsule(ctx, -halfW, baseTopY, width, baseH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Base Texture Details
+      if (basePart.id === 'genoise') {
+        // Middle jam/cream stripe & fluffy sponge pores
+        ctx.fillStyle = '#ff6b8b';
+        ctx.fillRect(-halfW + 3, baseTopY + baseH * 0.45, width - 6, 7);
+        ctx.fillStyle = basePart.colorSub;
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath();
+          ctx.arc(i * 11, baseTopY + 12 + (Math.abs(i) % 2) * 16, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (basePart.id === 'sucre') {
+        // Crispy criss-cross tart ridges
+        ctx.strokeStyle = basePart.colorSub;
+        ctx.lineWidth = 2.5;
+        for (let i = -halfW + 10; i < halfW - 6; i += 12) {
+          ctx.beginPath();
+          ctx.moveTo(i, baseTopY + 4);
+          ctx.lineTo(i - 5, cakeBottomY - 3);
+          ctx.stroke();
+        }
+      } else if (basePart.id === 'glacage') {
+        // Glossy mirror ice shine
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        drawRoundedCapsule(ctx, -halfW + 8, baseTopY + 5, 12, baseH - 10, 5);
+        ctx.fill();
+      }
+
+      // ------------------------------------------------------------------------
+      // 4. Body Cream Layer (② Chantilly / Ganache / Pistachio)
+      // ------------------------------------------------------------------------
+      const bodyTopY = baseTopY - bodyH + 10;
+      ctx.fillStyle = bodyPart.colorCream;
+      ctx.strokeStyle = '#4a2a18';
+      ctx.lineWidth = 3;
+
+      drawRoundedCapsule(ctx, -halfW - 2, bodyTopY, width + 4, bodyH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Scalloped Cream Drips along bottom of Body layer
+      const dripCount = 6;
+      const dripW = (width + 4) / dripCount;
+      for (let i = 0; i < dripCount; i++) {
+        const dx = -halfW - 2 + dripW * (i + 0.5);
+        const dripLen = i % 2 === 0 ? 9 : 5;
+        ctx.fillStyle = bodyPart.colorCream;
+        ctx.beginPath();
+        ctx.arc(dx, baseTopY + 6, dripW * 0.52, 0, Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Top Surface Ellipse
+      ctx.fillStyle = bodyPart.colorCream;
+      ctx.beginPath();
+      ctx.ellipse(0, bodyTopY + 6, halfW + 1, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cream rosettes along top rim
+      for (let i = -2; i <= 2; i++) {
+        ctx.fillStyle = bodyPart.colorCream;
+        ctx.beginPath();
+        ctx.arc(i * 15, bodyTopY + 5, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Battle Damage Cracks / Collapse visual
+      if (damagePercent >= 40) {
+        ctx.strokeStyle = 'rgba(60, 20, 10, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-18, baseTopY + 6);
+        ctx.lineTo(-8, baseTopY + 18);
+        ctx.lineTo(-14, baseTopY + 28);
+        ctx.stroke();
+      }
+      if (damagePercent >= 90) {
+        ctx.beginPath();
+        ctx.moveTo(15, bodyTopY + 14);
+        ctx.lineTo(24, bodyTopY + 26);
+        ctx.lineTo(12, baseTopY + 12);
+        ctx.stroke();
+      }
+
+      // ------------------------------------------------------------------------
+      // 5. Awakened Fierce Eyes on Cake Body
+      // ------------------------------------------------------------------------
+      if (awakened) {
+        const eyeCenterX = facing * 14;
+        const eyeY = bodyTopY + bodyH * 0.52;
+
+        // Angry Brows + Glowing Eyes
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#2b1208';
+        ctx.lineWidth = 2.5;
+
+        [-10, 10].forEach((offsetX, idx) => {
+          const ex = eyeCenterX + offsetX;
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Pupil
+          ctx.fillStyle = '#e6194b';
+          ctx.beginPath();
+          ctx.arc(ex + facing * 2, eyeY, 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+        });
+
+        // Fierce Eyebrow line
+        ctx.strokeStyle = '#2b1208';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(eyeCenterX - 18, eyeY - 9 + facing * 3);
+        ctx.lineTo(eyeCenterX, eyeY - 4);
+        ctx.lineTo(eyeCenterX + 18, eyeY - 9 - facing * 3);
+        ctx.stroke();
+      }
+
+      // ------------------------------------------------------------------------
+      // 6. Top Decoration (③ Amaou / Candle / Choco Plate)
+      // ------------------------------------------------------------------------
+      const topCenterY = bodyTopY + 2;
+      if (topPart.id === 'amaou') {
+        // Giant glossy Amaou Strawberry
+        ctx.save();
+        ctx.translate(0, topCenterY);
+        ctx.fillStyle = '#e6193c';
+        ctx.strokeStyle = '#4a101d';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(0, -28);
+        ctx.bezierCurveTo(22, -26, 20, 2, 0, 6);
+        ctx.bezierCurveTo(-20, 2, -22, -26, 0, -28);
+        ctx.fill();
+        ctx.stroke();
+
+        // Strawberry seeds & shine
+        ctx.fillStyle = '#ffe57f';
+        [
+          [-6, -14],
+          [6, -14],
+          [0, -7],
+          [-8, -4],
+          [8, -4],
+        ].forEach(([sx, sy]) => {
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Green Calyx leaves
+        ctx.fillStyle = '#2ecc71';
+        ctx.beginPath();
+        ctx.ellipse(0, -27, 13, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (topPart.id === 'candle') {
+        // Striped Birthday Candle + Flickering Flame
+        ctx.save();
+        ctx.translate(0, topCenterY);
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#4a2a18';
+        ctx.lineWidth = 2.5;
+        drawRoundedCapsule(ctx, -7, -32, 14, 34, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Red diagonal stripes
+        ctx.strokeStyle = '#ff4d6d';
+        ctx.lineWidth = 3;
+        for (let sy = -26; sy <= -6; sy += 9) {
+          ctx.beginPath();
+          ctx.moveTo(-6, sy);
+          ctx.lineTo(6, sy + 4);
+          ctx.stroke();
+        }
+
+        // Flame
+        const flicker = Math.sin(animTick * 4) * 2.5;
+        ctx.fillStyle = '#ff9f1c';
+        ctx.beginPath();
+        ctx.moveTo(0, -48 + flicker);
+        ctx.quadraticCurveTo(9, -38, 0, -33);
+        ctx.quadraticCurveTo(-9, -38, 0, -48 + flicker);
+        ctx.fill();
+
+        ctx.fillStyle = '#fff3b0';
+        ctx.beginPath();
+        ctx.arc(0, -37, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (topPart.id === 'plate') {
+        // Message Choco Plate ("おめでとう")
+        ctx.save();
+        ctx.translate(0, topCenterY - 12);
+        ctx.fillStyle = '#f5deb3';
+        ctx.strokeStyle = '#5c331d';
+        ctx.lineWidth = 2.8;
+        drawRoundedCapsule(ctx, -34, -14, 68, 26, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#5c331d';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('おめでとう', 0, -1);
+        ctx.restore();
+      }
+
+      // ------------------------------------------------------------------------
+      // 7. Front Muscular Arm & Attack Extension (Only when Awakened!)
+      // ------------------------------------------------------------------------
+      if (awakened && limbScale > 0.01) {
+        ctx.save();
+        const shoulderX = facing * (halfW - 4);
+        const shoulderY = -height * 0.46;
+        const fistX =
+          shoulderX +
+          facing * (22 + armReachOffset) +
+          (attackState === 'normal' ? facing * punchWave : 0);
+        const fistY =
+          shoulderY -
+          4 +
+          Math.cos(animTick * 1.6) * 4 +
+          (attackState === 'normal' ? punchWave * 0.4 : 0);
+
+        // Muscular Bicep & Forearm Connector
+        ctx.strokeStyle = '#3b1e0e';
+        ctx.lineWidth = 3;
+        ctx.fillStyle = bodyPart.colorLimb;
+
+        if (bodyPart.id === 'pistachio' && armReachOffset > 8) {
+          // Whip-like flexible curve for Pistachio Whip
+          ctx.strokeStyle = bodyPart.colorLimb;
+          ctx.lineWidth = 13 * limbScale;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(shoulderX, shoulderY);
+          ctx.quadraticCurveTo(
+            (shoulderX + fistX) / 2,
+            shoulderY - 22 * Math.sin(attackTimer * 0.5),
+            fistX,
+            fistY
+          );
+          ctx.stroke();
+        } else {
+          // Muscular upper + lower arm segments
+          const elbowX = (shoulderX + fistX) * 0.5 - facing * 4;
+          const elbowY = shoulderY + 8;
+
+          ctx.beginPath();
+          ctx.arc(shoulderX, shoulderY, 13 * limbScale, 0, Math.PI * 2);
+          ctx.arc(elbowX, elbowY, 11 * limbScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Multi-hit afterimages for Chantilly rapid punches
+        if (bodyPart.id === 'chantilly' && attackState === 'normal' && armReachOffset > 10) {
+          for (let g = 1; g <= 2; g++) {
+            ctx.fillStyle = 'rgba(255, 253, 249, 0.45)';
+            ctx.beginPath();
+            ctx.arc(
+              fistX - facing * g * 14,
+              fistY + (g % 2 === 0 ? -9 : 9),
+              14 * limbScale,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+          }
+        }
+
+        // Boxing Glove / Knuckle Fist
+        const gloveRadius = (bodyPart.id === 'ganache' ? 19 : 15) * limbScale;
+        ctx.fillStyle = bodyPart.colorGlove;
+        ctx.strokeStyle = '#3b1e0e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(fistX, fistY, gloveRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Glove shine
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.beginPath();
+        ctx.arc(fistX - facing * 4, fistY - 5, gloveRadius * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function drawRoundedCapsule(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // ============================================================================
+    // Stage, HUD & Screen Renderers
+    // ============================================================================
+    function drawPatisserieBackground(ctx, tick) {
+      // Soft Pastel Striped Wallpaper
+      ctx.fillStyle = '#fff5f8';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#ffebf1';
+      for (let x = 0; x < W; x += 64) {
+        ctx.fillRect(x, 0, 32, H);
+      }
+
+      // Decorative Gold Lace Arch at top
+      ctx.fillStyle = '#f8d7e3';
+      ctx.fillRect(0, 0, W, 38);
+      ctx.strokeStyle = '#d4a359';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 38);
+      ctx.lineTo(W, 38);
+      ctx.stroke();
+    }
+
+    function drawCeramicPlate(ctx, centerX, topY, plateW, plateH) {
+      ctx.save();
+      // Drop shadow
+      ctx.fillStyle = 'rgba(20, 8, 30, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(centerX, topY + plateH * 0.72, plateW * 0.52, plateH * 0.65, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ceramic base foot
+      ctx.fillStyle = '#d9d2dc';
+      ctx.strokeStyle = '#8c7a94';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(centerX, topY + plateH * 0.52, plateW * 0.38, plateH * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Main Plate Rim
+      ctx.fillStyle = '#fcfaf7';
+      ctx.strokeStyle = '#d4a359';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(centerX, topY + 10, plateW * 0.5, plateH * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner Gold Filigree Ring
+      ctx.strokeStyle = 'rgba(212, 163, 89, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(centerX, topY + 10, plateW * 0.42, plateH * 0.36, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBattleBackground(ctx, tick) {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#130924');
+      grad.addColorStop(0.6, '#2b133d');
+      grad.addColorStop(1, '#09040f');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Spotlight beams over the Stage Plate
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const spotGrad = ctx.createLinearGradient(W / 2, 0, W / 2, STAGE.y + 40);
+      spotGrad.addColorStop(0, 'rgba(255, 133, 162, 0.22)');
+      spotGrad.addColorStop(1, 'rgba(255, 133, 162, 0.0)');
+      ctx.fillStyle = spotGrad;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 90, 0);
+      ctx.lineTo(W / 2 + 90, 0);
+      ctx.lineTo(STAGE.x + STAGE.width + 40, STAGE.y + 30);
+      ctx.lineTo(STAGE.x - 40, STAGE.y + 30);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBattleHUD(ctx) {
+      // Controls Guide at Top Center
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      drawRoundedCapsule(ctx, W / 2 - 230, 14, 460, 32, 16);
+      ctx.fill();
+      ctx.fillStyle = '#f8e9f0';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        '移動: ←/→ ｜ ジャンプ: ↑/Space/S ｜ 通常攻撃: A ｜ 必殺技: D',
+        W / 2,
+        34
+      );
+      ctx.restore();
+
+      // Player & CPU Damage % Cards at Bottom
+      drawFighterHUDCard(ctx, 190, H - 82, player, '#ff85a2');
+      drawFighterHUDCard(ctx, W - 190, H - 82, enemy, '#70d6ff');
+
+      // Special Skill Cut-In Banner
+      if (specialCutIn && specialCutIn.timer > 0) {
+        specialCutIn.timer--;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.fillRect(0, 130, W, 64);
+        ctx.strokeStyle = specialCutIn.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, 130);
+        ctx.lineTo(W, 130);
+        ctx.moveTo(0, 194);
+        ctx.lineTo(W, 194);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'italic 900 32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`★ ${specialCutIn.text} ★`, W / 2, 173);
+        ctx.restore();
+      }
+
+      // Battle Intro "READY... FIGHT!"
+      if (battleIntroTimer > 0) {
+        ctx.save();
+        ctx.fillStyle = '#fff';
+        ctx.strokeStyle = '#e6194b';
+        ctx.lineWidth = 8;
+        ctx.font = 'italic 900 64px sans-serif';
+        ctx.textAlign = 'center';
+        const txt = battleIntroTimer > 20 ? 'READY...' : 'FIGHT!';
+        ctx.strokeText(txt, W / 2, H * 0.42);
+        ctx.fillText(txt, W / 2, H * 0.42);
+        ctx.restore();
+      }
+    }
+
+    function drawTutorialHUD(ctx, stepIdx, stepRemainingSec) {
+      const step = TUTORIAL_STEPS[stepIdx];
+      const boxW = 670;
+      const boxH = 114;
+      const boxX = W / 2 - boxW / 2;
+      const boxY = 16;
+
+      ctx.save();
+      // Main Guide Banner Box
+      ctx.fillStyle = 'rgba(20, 10, 34, 0.92)';
+      ctx.strokeStyle = step.color;
+      ctx.lineWidth = 3.5;
+      drawRoundedCapsule(ctx, boxX, boxY, boxW, boxH, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // Step Badge & Step Dots
+      ctx.fillStyle = step.color;
+      drawRoundedCapsule(ctx, boxX + 18, boxY + 14, 118, 24, 12);
+      ctx.fill();
+
+      ctx.fillStyle = '#140a22';
+      ctx.font = '900 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`PRACTICE ${step.badge}`, boxX + 77, boxY + 30);
+
+      // Step Indicator Dots (1..4)
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = i === stepIdx ? step.color : i < stepIdx ? '#ffffff' : 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.arc(boxX + 156 + i * 18, boxY + 26, i === stepIdx ? 6 : 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Remaining seconds label
+      ctx.fillStyle = '#ffe5ec';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(
+        `次のステップまで あと ${Math.ceil(stepRemainingSec)} 秒`,
+        boxX + boxW - 22,
+        boxY + 30
+      );
+
+      // Big Main Action Guide Text
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(step.title, W / 2, boxY + 62);
+
+      // Sub tip text
+      ctx.fillStyle = '#d8c6e8';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(step.sub, W / 2, boxY + 84);
+
+      // 10-Second Countdown Bar
+      const barW = boxW - 44;
+      const barH = 10;
+      const barX = boxX + 22;
+      const barY = boxY + 95;
+      const ratio = Math.max(0, Math.min(1, stepRemainingSec / TUTORIAL_STEP_SEC));
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      drawRoundedCapsule(ctx, barX, barY, barW, barH, 5);
+      ctx.fill();
+
+      ctx.fillStyle = step.color;
+      drawRoundedCapsule(ctx, barX, barY, barW * ratio, barH, 5);
+      ctx.fill();
+      ctx.restore();
+
+      // Player & Sandbag Damage % Cards at Bottom
+      drawFighterHUDCard(ctx, 190, H - 82, player, '#ff85a2');
+      drawFighterHUDCard(ctx, W - 190, H - 82, enemy, '#ffbe0b');
+
+      // Special Skill Cut-In Banner
+      if (specialCutIn && specialCutIn.timer > 0) {
+        specialCutIn.timer--;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.fillRect(0, 145, W, 60);
+        ctx.strokeStyle = specialCutIn.color;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(0, 145);
+        ctx.lineTo(W, 145);
+        ctx.moveTo(0, 205);
+        ctx.lineTo(W, 205);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'italic 900 30px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`★ ${specialCutIn.text} ★`, W / 2, 186);
+        ctx.restore();
+      }
+    }
+
+    function drawFighterHUDCard(ctx, cx, cy, fighter, accentColor) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Card Backing
+      ctx.fillStyle = 'rgba(20, 12, 32, 0.85)';
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 3;
+      drawRoundedCapsule(ctx, -145, -36, 290, 76, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Fighter Label
+      ctx.fillStyle = accentColor;
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(fighter.label, -128, -14);
+
+      // SP Gauge Bar
+      const spW = 140;
+      const spReady = fighter.spGauge >= 100;
+      ctx.fillStyle = '#2d1e3e';
+      drawRoundedCapsule(ctx, -128, -4, spW, 14, 7);
+      ctx.fill();
+
+      ctx.fillStyle = spReady ? '#ffbe0b' : accentColor;
+      drawRoundedCapsule(ctx, -128, -4, (spW * fighter.spGauge) / 100, 14, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(spReady ? 'SP MAX! [D]' : `SP ${Math.floor(fighter.spGauge)}%`, -122, 6);
+
+      // Build summary
+      ctx.fillStyle = '#cbb8d9';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(`${fighter.base.name} / ${fighter.body.name}`, -128, 26);
+
+      // Smash-style Damage % Counter (Cake Collapse Rate)
+      const dmg = fighter.damagePercent;
+      const dmgColor =
+        dmg < 50 ? '#ffffff' : dmg < 100 ? '#ffdd57' : dmg < 150 ? '#ff7b00' : '#ff1e42';
+      ctx.fillStyle = dmgColor;
+      ctx.font = 'italic 900 40px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${dmg}%`, 132, 18);
+
+      ctx.restore();
+    }
+
+    // ============================================================================
+    // Main Game Loop
+    // ============================================================================
+    let globalTick = 0;
+
+    function gameLoop() {
+      requestAnimationFrame(gameLoop);
+      globalTick += 0.05;
+
+      if (hitStop > 0) {
+        hitStop--;
+        return;
+      }
+
+      ctx.save();
+
+      // Apply Screen Shake if active
+      if (screenShake > 0) {
+        const sx = (Math.random() - 0.5) * screenShake * 1.6;
+        const sy = (Math.random() - 0.5) * screenShake * 1.6;
+        ctx.translate(sx, sy);
+        screenShake *= 0.86;
+        if (screenShake < 0.5) screenShake = 0;
+      }
+
+      // --------------------------------------------------------------------------
+      // STATE 1: TITLE
+      // --------------------------------------------------------------------------
+      if (currentState === STATE.TITLE) {
+        drawPatisserieBackground(ctx, globalTick);
+        // Cute rotating decorative cakes in background
+        drawCeramicPlate(ctx, 160, 460, 220, 28);
+        drawCakeCharacter(ctx, {
+          x: 160,
+          y: 460,
+          basePart: PARTS.base[0],
+          bodyPart: PARTS.body[0],
+          topPart: PARTS.top[0],
+          awakened: false,
+          scale: 1.15,
+        });
+
+        drawCeramicPlate(ctx, W - 160, 460, 220, 28);
+        drawCakeCharacter(ctx, {
+          x: W - 160,
+          y: 460,
+          basePart: PARTS.base[1],
+          bodyPart: PARTS.body[2],
+          topPart: PARTS.top[2],
+          awakened: false,
+          scale: 1.15,
+        });
+      }
+
+      // --------------------------------------------------------------------------
+      // STATE 2: BUILD_SELECT (Cute Patisserie Mode - No Limbs Shown!)
+      // --------------------------------------------------------------------------
+      else if (currentState === STATE.BUILD_SELECT) {
+        drawPatisserieBackground(ctx, globalTick);
+
+        const previewX = 670;
+        const previewY = 365;
+
+        // Soft spotlight halo behind cake preview
+        const halo = ctx.createRadialGradient(previewX, previewY - 60, 20, previewX, previewY - 60, 210);
+        halo.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        halo.addColorStop(1, 'rgba(255, 210, 226, 0.0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(previewX, previewY - 60, 210, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Preview Header Banner
+        ctx.fillStyle = '#5c3a21';
+        ctx.font = 'bold 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🎂 ${birthdayPersonName} 様へ贈る特製ケーキ 🎂`, previewX, 88);
+
+        ctx.fillStyle = '#9e765c';
+        ctx.font = '14px sans-serif';
+        ctx.fillText('〜 熟練パティシエが心を込めて組み立てています 〜', previewX, 114);
+
+        // Plate + Unawakened Cake Preview
+        drawCeramicPlate(ctx, previewX, previewY, 320, 38);
+        drawCakeCharacter(ctx, {
+          x: previewX,
+          y: previewY,
+          basePart: PARTS.base[selectedIndices.base],
+          bodyPart: PARTS.body[selectedIndices.body],
+          topPart: PARTS.top[selectedIndices.top],
+          awakened: false,
+          scale: 1.65,
+          animTick: globalTick,
+        });
+      }
+
+      // --------------------------------------------------------------------------
+      // STATE 3: BUILD_AWAKEN (Darkening + Rumble + Muscular Sprout + "AWAKENED!")
+      // --------------------------------------------------------------------------
+      else if (currentState === STATE.BUILD_AWAKEN) {
+        awakenTimer++;
+        const centerX = W / 2;
+        const centerY = 390;
+
+        // Phase A (0..75): Darkening & Earthquake Rumble
+        // Phase B (75): "BOGUO!!" Limb Sprout Impact
+        // Phase C (75..190): Fighting Pose & "AWAKENED!" Cut-In
+        const darkAlpha = Math.min(0.92, awakenTimer / 55);
+        drawPatisserieBackground(ctx, globalTick);
+        ctx.fillStyle = `rgba(15, 5, 24, ${darkAlpha})`;
+        ctx.fillRect(0, 0, W, H);
+
+        if (awakenTimer < 75) {
+          screenShake = (awakenTimer / 75) * 12;
+        } else if (awakenTimer === 75) {
+          sfx.playAwakenImpact();
+          screenShake = 28;
+          spawnHitSparks(centerX, centerY - 65, '#ffbe0b', '#ff5e84', 40);
+        }
+
+        // Dramatic Speedlines after frame 75
+        if (awakenTimer >= 75) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 190, 11, 0.22)';
+          ctx.lineWidth = 3;
+          for (let i = 0; i < 24; i++) {
+            const ang = (i / 24) * Math.PI * 2 + globalTick * 0.2;
+            ctx.beginPath();
+            ctx.moveTo(centerX + Math.cos(ang) * 90, centerY - 70 + Math.sin(ang) * 90);
+            ctx.lineTo(centerX + Math.cos(ang) * 520, centerY - 70 + Math.sin(ang) * 520);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        drawCeramicPlate(ctx, centerX, centerY, 360, 40);
+
+        const isAwakened = awakenTimer >= 75;
+        const limbElastic = isAwakened
+          ? Math.min(1.25, (awakenTimer - 75) / 10) -
+            (awakenTimer > 85 ? Math.min(0.25, (awakenTimer - 85) / 15) : 0)
+          : 0;
+
+        drawCakeCharacter(ctx, {
+          x: centerX,
+          y: centerY,
+          facing: 1,
+          basePart: PARTS.base[selectedIndices.base],
+          bodyPart: PARTS.body[selectedIndices.body],
+          topPart: PARTS.top[selectedIndices.top],
+          awakened: isAwakened,
+          limbScale: limbElastic,
+          animTick: globalTick * 2.5,
+          scale: 1.75,
+        });
+
+        // Update & Draw Burst Particles
+        updateAndDrawParticles(ctx);
+
+        // Sound Effect Text & Cut-in Banner
+        if (awakenTimer < 75) {
+          ctx.fillStyle = '#ffccd7';
+          ctx.font = 'bold 24px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('ゴゴゴゴゴゴゴ……！！', centerX + (Math.random() - 0.5) * 10, 130);
+        } else {
+          // BOGUO!! Text
+          ctx.save();
+          ctx.fillStyle = '#ffbe0b';
+          ctx.strokeStyle = '#000';
+          ctx.lineWidth = 6;
+          ctx.font = 'italic 900 34px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeText('ボグォッ！！', centerX + 170, centerY - 150);
+          ctx.fillText('ボグォッ！！', centerX + 170, centerY - 150);
+
+          // AWAKENED! Cut-In
+          ctx.fillStyle = '#e6194b';
+          ctx.fillRect(0, 72, W, 76);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'italic 900 52px sans-serif';
+          ctx.fillText('⚡ AWAKENED! ⚡', centerX, 128);
+
+          // Reveal hidden combat stats
+          const b = PARTS.base[selectedIndices.base];
+          const bd = PARTS.body[selectedIndices.body];
+          const t = PARTS.top[selectedIndices.top];
+          ctx.font = 'bold 16px sans-serif';
+          ctx.fillStyle = '#ffe5ec';
+          ctx.fillText(
+            `【${b.trait}】 × 【${bd.trait}】 × 必殺【${t.spName}】`,
+            centerX,
+            525
+          );
+          ctx.restore();
+        }
+
+        if (awakenTimer >= AWAKEN_DURATION) {
+          startTutorial();
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // STATE 4: TUTORIAL (40-Second Step-by-Step Interactive Practice)
+      // --------------------------------------------------------------------------
+      else if (currentState === STATE.TUTORIAL) {
+        const elapsedSec = (performance.now() - tutorialStartTime) / 1000;
+        if (elapsedSec >= TUTORIAL_STEP_SEC * TUTORIAL_STEPS.length) {
+          sfx.playConfirm();
+          startBattle();
+        } else {
+          const stepIdx = Math.min(
+            TUTORIAL_STEPS.length - 1,
+            Math.floor(elapsedSec / TUTORIAL_STEP_SEC)
+          );
+          const stepRemainingSec = TUTORIAL_STEP_SEC - (elapsedSec % TUTORIAL_STEP_SEC);
+
+          if (stepIdx !== lastTutorialStep) {
+            lastTutorialStep = stepIdx;
+            sfx.playSelect();
+          }
+
+          drawBattleBackground(ctx, globalTick);
+
+          // Keep Player SP Gauge at 100% (Unlimited Special Attacks in Tutorial!)
+          player.spGauge = 100;
+
+          // Update Player, Sandbag Target & Projectiles
+          player.update(enemy);
+          enemy.update(player);
+          updateProjectiles();
+
+          // Draw Stage Plate
+          drawCeramicPlate(ctx, STAGE.x + STAGE.width / 2, STAGE.y, STAGE.width, STAGE.height);
+
+          // Draw Fighters
+          [enemy, player].forEach((f) => {
+            drawCakeCharacter(ctx, {
+              x: f.x,
+              y: f.y,
+              facing: f.facing,
+              basePart: f.base,
+              bodyPart: f.body,
+              topPart: f.top,
+              awakened: true,
+              limbScale: 1,
+              animTick: f.animTick,
+              attackState: f.attackState,
+              attackTimer: f.attackTimer,
+              hurtTimer: f.hurtTimer,
+              damagePercent: f.damagePercent,
+              scale: 1.0,
+            });
+
+            // Overhead indicator
+            ctx.save();
+            ctx.fillStyle = f.isDummy ? '#ffbe0b' : '#ff85a2';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(f.isDummy ? '▼ 的 (SANDBAG)' : '▼ YOU', f.x, f.y - f.height - 42);
+            ctx.restore();
+          });
+
+          // Draw Projectiles
+          projectiles.forEach((p) => {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            if (p.type === 'amaou') {
+              ctx.fillStyle = '#e6193c';
+              ctx.strokeStyle = '#fff';
+              ctx.lineWidth = 3;
+              ctx.beginPath();
+              ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else if (p.type === 'plate') {
+              ctx.fillStyle = '#f5deb3';
+              ctx.strokeStyle = '#5c331d';
+              ctx.lineWidth = 3;
+              drawRoundedCapsule(ctx, -30, -10, 60, 20, 6);
+              ctx.fill();
+              ctx.stroke();
+            }
+            ctx.restore();
+          });
+
+          // Particles & Floating Damage Numbers
+          updateAndDrawParticles(ctx);
+          updateAndDrawFloatingTexts(ctx);
+
+          // Instant Respawn if Player or Sandbag Target falls off the plate in Tutorial
+          const margin = 90;
+          if (player.y > H + margin || player.x < -margin || player.x > W + margin) {
+            sfx.playJump();
+            player.x = STAGE.x + 140;
+            player.y = STAGE.y - 120;
+            player.vx = 0;
+            player.vy = 0;
+            floatingTexts.push({
+              text: 'RESPAWN!',
+              x: player.x,
+              y: player.y - 60,
+              vy: -1.8,
+              color: '#4cc9f0',
+              life: 35,
+            });
+          }
+          if (enemy.y > H + margin || enemy.x < -margin || enemy.x > W + margin) {
+            sfx.playHit(true);
+            spawnHitSparks(
+              Math.max(40, Math.min(W - 40, enemy.x)),
+              Math.max(40, Math.min(H - 40, enemy.y)),
+              '#ffbe0b',
+              '#ff5e84',
+              28
+            );
+            enemy.x = STAGE.x + STAGE.width / 2 + 65;
+            enemy.y = STAGE.y - 140;
+            enemy.vx = 0;
+            enemy.vy = 0;
+            enemy.damagePercent = 0;
+            floatingTexts.push({
+              text: 'NICE RINGOUT! 的が復活！',
+              x: STAGE.x + STAGE.width / 2,
+              y: STAGE.y - 140,
+              vy: -2.0,
+              color: '#ffbe0b',
+              life: 45,
+            });
+          }
+
+          // Tutorial HUD Overlay
+          drawTutorialHUD(ctx, stepIdx, stepRemainingSec);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // STATE 4: BATTLE
+      // --------------------------------------------------------------------------
+      else if (currentState === STATE.BATTLE) {
+        if (battleIntroTimer > 0) battleIntroTimer--;
+
+        drawBattleBackground(ctx, globalTick);
+
+        // Update Fighters & Projectiles
+        player.update(enemy);
+        enemy.update(player);
+        updateProjectiles();
+
+        // Draw Stage Plate
+        drawCeramicPlate(ctx, STAGE.x + STAGE.width / 2, STAGE.y, STAGE.width, STAGE.height);
+
+        // Draw Fighters
+        [enemy, player].forEach((f) => {
+          drawCakeCharacter(ctx, {
+            x: f.x,
+            y: f.y,
+            facing: f.facing,
+            basePart: f.base,
+            bodyPart: f.body,
+            topPart: f.top,
+            awakened: true,
+            limbScale: 1,
+            animTick: f.animTick,
+            attackState: f.attackState,
+            attackTimer: f.attackTimer,
+            hurtTimer: f.hurtTimer,
+            damagePercent: f.damagePercent,
+            scale: 1.0,
+          });
+
+          // Player / CPU overhead indicator
+          ctx.save();
+          ctx.fillStyle = f.isCPU ? '#70d6ff' : '#ff85a2';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(f.isCPU ? '▼ CPU' : '▼ YOU', f.x, f.y - f.height - 42);
+          ctx.restore();
+        });
+
+        // Draw Projectiles
+        projectiles.forEach((p) => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          if (p.type === 'amaou') {
+            ctx.fillStyle = '#e6193c';
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else if (p.type === 'plate') {
+            ctx.fillStyle = '#f5deb3';
+            ctx.strokeStyle = '#5c331d';
+            ctx.lineWidth = 3;
+            drawRoundedCapsule(ctx, -30, -10, 60, 20, 6);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+
+        // Particles & Floating Damage Numbers
+        updateAndDrawParticles(ctx);
+        updateAndDrawFloatingTexts(ctx);
+
+        // HUD
+        drawBattleHUD(ctx);
+
+        // Check Complete Ringout (Fall outside screen bounds)
+        const margin = 95;
+        if (player.y > H + margin || player.x < -margin || player.x > W + margin) {
+          triggerRingout(player);
+        } else if (enemy.y > H + margin || enemy.x < -margin || enemy.x > W + margin) {
+          triggerRingout(enemy);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // STATE 5: RESULT (Celebration or Revenge)
+      // --------------------------------------------------------------------------
+      else if (currentState === STATE.RESULT) {
+        drawBattleBackground(ctx, globalTick);
+        drawCeramicPlate(ctx, STAGE.x + STAGE.width / 2, STAGE.y, STAGE.width, STAGE.height);
+
+        const victor = winner === 'player' ? player : enemy;
+        drawCakeCharacter(ctx, {
+          x: W / 2,
+          y: STAGE.y,
+          facing: 1,
+          basePart: victor.base,
+          bodyPart: victor.body,
+          topPart: victor.top,
+          awakened: true,
+          limbScale: 1,
+          animTick: globalTick * 2,
+          scale: 1.5,
+        });
+
+        updateAndDrawParticles(ctx);
+
+        if (winner === 'player') {
+          // Update & Draw Confetti
+          confetti.forEach((c) => {
+            c.x += c.vx;
+            c.y += c.vy;
+            c.vy += 0.22;
+            c.vx *= 0.98;
+            c.rot += c.vRot;
+            if (c.y > H + 20) {
+              c.y = -10;
+              c.x = Math.random() * W;
+              c.vy = 2 + Math.random() * 3;
+            }
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.rot);
+            ctx.fillStyle = c.color;
+            ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+            ctx.restore();
+          });
+
+          // Grand Happy Birthday Banner
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#ffbe0b';
+          ctx.strokeStyle = '#5c162e';
+          ctx.lineWidth = 10;
+          ctx.font = '900 54px sans-serif';
+          const msg = `🎉 HAPPY BIRTHDAY ${birthdayPersonName}! 🎉`;
+          ctx.strokeText(msg, W / 2, 130);
+          ctx.fillText(msg, W / 2, 130);
+
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 22px sans-serif';
+          ctx.fillText('最強のバースデーケーキが皿の上を制覇した！！素敵なお誕生日を！', W / 2, 182);
+          ctx.restore();
+        } else {
+          // Defeat Screen
+          ctx.save();
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+          ctx.fillRect(0, 0, W, H);
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#ff4d6d';
+          ctx.strokeStyle = '#1a0612';
+          ctx.lineWidth = 8;
+          ctx.font = '900 50px sans-serif';
+          ctx.strokeText('皿から落ちた…！', W / 2, 150);
+          ctx.fillText('皿から落ちた…！', W / 2, 150);
+
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 26px sans-serif';
+          ctx.fillText('Rキーでリベンジ', W / 2, 205);
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+
+      // Clear frame-based justPressed flags
+      for (const k in justPressed) {
+        delete justPressed[k];
+      }
+    }
+
+    function updateAndDrawParticles(ctx) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.25;
+        pt.life--;
+
+        if (pt.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function updateAndDrawFloatingTexts(ctx) {
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy;
+        ft.life--;
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, ft.life / 15);
+        ctx.fillStyle = ft.color;
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 4;
+        ctx.font = 'italic 900 22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      }
+    }
+
+    // Start the game loop
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
